@@ -45,6 +45,7 @@ JWT_SECRET=troque-por-uma-chave-longa
 
 - Vendedor: `vendedor@artcoimbra.pt` / `ArteCoimbra2026!`
 - Comprador: `cliente@artcoimbra.pt` / `Cliente2026!`
+- O registo permite escolher o perfil de comprador ou vendedor.
 
 ## Modelo da base de dados
 

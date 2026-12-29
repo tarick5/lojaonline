@@ -233,7 +233,7 @@ function ProductDetail() {
 
 function AuthPage() {
   const [mode, setMode] = useState('login');
-  const [form, setForm] = useState({ name: '', email: '', password: '' });
+  const [form, setForm] = useState({ name: '', email: '', password: '', role: 'buyer' });
   const [error, setError] = useState('');
   const { login } = useAuth();
   const navigate = useNavigate();
@@ -249,6 +249,11 @@ function AuthPage() {
   };
   return <main className="auth-page"><form className="auth-card" onSubmit={submit}>
     <p className="eyebrow">ArtCoimbra</p><h1>{mode === 'login' ? 'Bem-vindo' : 'Criar conta'}</h1>
+    <fieldset className="role-selector">
+      <legend>{mode === 'login' ? 'Entrar como' : 'Criar conta como'}</legend>
+      <button type="button" className={form.role === 'buyer' ? 'selected' : ''} onClick={() => setForm({ ...form, role: 'buyer' })}>Comprador</button>
+      <button type="button" className={form.role === 'seller' ? 'selected' : ''} onClick={() => setForm({ ...form, role: 'seller' })}>Vendedor</button>
+    </fieldset>
     {mode === 'register' && <label>Nome<input value={form.name} onChange={(e) => setForm({ ...form, name: e.target.value })} required /></label>}
     <label>Email<input type="email" value={form.email} onChange={(e) => setForm({ ...form, email: e.target.value })} required /></label>
     <label>Palavra-passe<input type="password" value={form.password} onChange={(e) => setForm({ ...form, password: e.target.value })} required minLength={mode === 'register' ? 8 : 1} /></label>

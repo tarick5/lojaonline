@@ -34,8 +34,19 @@ test('login demonstra credenciais de teste', async () => {
   const response = await request(app).post('/api/auth/login').send({
     email: 'cliente@artcoimbra.pt',
     password: 'Cliente2026!',
+    role: 'buyer',
   });
   assert.equal(response.status, 200);
   assert.ok(response.body.token);
   assert.equal(response.body.user.role, 'buyer');
+});
+
+test('login rejeita perfil diferente das credenciais', async () => {
+  const response = await request(app).post('/api/auth/login').send({
+    email: 'cliente@artcoimbra.pt',
+    password: 'Cliente2026!',
+    role: 'seller',
+  });
+  assert.equal(response.status, 403);
+  assert.equal(response.body.error, 'As credenciais não correspondem ao perfil escolhido.');
 });

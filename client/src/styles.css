@@ -107,6 +107,10 @@ input, select, textarea { width: 100%; border: 1px solid #d7d3c7; background: #f
 .auth-card .primary-button { width: 100%; margin-top: 12px; }
 .text-button, .link-button { border: 0; background: none; color: #667068; }
 .auth-card .link-button { width: 100%; margin-top: 16px; }
+.role-selector { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; border: 0; padding: 0; margin: 0 0 18px; }
+.role-selector legend { margin-bottom: 8px; font-size: 12px; font-weight: 700; color: #66685f; }
+.role-selector button { height: 44px; border: 1px solid #d7d3c7; background: #fff; color: #66685f; }
+.role-selector button.selected { border-color: #25362d; background: #25362d; color: #fff; }
 .error { color: #9d3e28; background: #f8ede8; border-left: 3px solid #b65e3f; padding: 10px; }
 .narrow { max-width: 900px; }
 .cart-page { display: grid; grid-template-columns: 1fr 350px; gap: 50px; }
