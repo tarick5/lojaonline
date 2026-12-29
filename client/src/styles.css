@@ -130,6 +130,7 @@ input, select, textarea { width: 100%; border: 1px solid #d7d3c7; background: #f
 .status.sent { background: #dce8e2; }
 .status.delivered { background: #cfe1d3; }
 .seller-layout { display: grid; grid-template-columns: 420px 1fr; gap: 30px; margin: 30px 0; }
+.seller-profile { max-width: 420px; margin-top: 24px; }
 .seller-form { background: #ebe7dc; padding: 24px; align-self: start; }
 .seller-form textarea { min-height: 100px; }
 .form-row { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }

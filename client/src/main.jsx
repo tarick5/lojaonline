@@ -22,7 +22,13 @@ function AuthProvider({ children }) {
     localStorage.removeItem('artcoimbra-user');
     setUser(null);
   };
-  return <AuthContext.Provider value={{ user, login, logout }}>{children}</AuthContext.Provider>;
+  // Atualiza os dados exibidos no cabeçalho depois da edição do perfil.
+  const updateUser = (updatedUser) => {
+    const nextUser = { ...user, ...updatedUser };
+    localStorage.setItem('artcoimbra-user', JSON.stringify(nextUser));
+    setUser(nextUser);
+  };
+  return <AuthContext.Provider value={{ user, login, logout, updateUser }}>{children}</AuthContext.Provider>;
 }
 const useAuth = () => useContext(AuthContext);
 
@@ -303,7 +309,7 @@ function CartPage() {
 
 // Perfil básico do comprador e histórico das suas encomendas.
 function AccountPage() {
-  const { user } = useAuth();
+  const { user, updateUser } = useAuth();
   const [orders, setOrders] = useState([]);
   const [profile, setProfile] = useState({ name: user?.name || '', email: user?.email || '' });
   const [profileMessage, setProfileMessage] = useState('');
@@ -321,6 +327,7 @@ function AccountPage() {
     try {
       const updated = await api('/api/me', { method: 'PUT', body: JSON.stringify(profile) });
       setProfile({ name: updated.name, email: updated.email });
+      updateUser(updated);
       setProfileMessage('Dados atualizados com sucesso.');
     } catch (error) { setProfileError(error.message); }
   };
@@ -333,10 +340,13 @@ function AccountPage() {
 
 // Painel do vendedor para obras e estados das encomendas.
 function SellerPage() {
-  const { user } = useAuth();
+  const { user, updateUser } = useAuth();
   const [products, setProducts] = useState([]);
   const [orders, setOrders] = useState([]);
   const [categories, setCategories] = useState([]);
+  const [sellerProfile, setSellerProfile] = useState({ name: user?.name || '', email: user?.email || '' });
+  const [sellerProfileMessage, setSellerProfileMessage] = useState('');
+  const [sellerProfileError, setSellerProfileError] = useState('');
   const [form, setForm] = useState({ name: '', description: '', price: '', stock: '', categoryId: '1', imageUrl: '/artworks/mondego.svg' });
   const [editing, setEditing] = useState(null);
   const load = () => {
@@ -344,6 +354,9 @@ function SellerPage() {
     api('/api/orders').then(setOrders).catch(console.error);
   };
   useEffect(() => { api('/api/categories').then(setCategories); load(); }, []);
+  useEffect(() => {
+    if (user) api('/api/me').then((data) => setSellerProfile({ name: data.name, email: data.email })).catch(console.error);
+  }, [user]);
   if (!user || user.role !== 'seller') return <main className="section"><h1>Acesso restrito</h1><p>Esta área é apenas para vendedores.</p></main>;
   const submit = async (event) => {
     event.preventEvent?.();
@@ -366,8 +379,30 @@ function SellerPage() {
   const updateStatus = async (id, status) => {
     await api(`/api/orders/${id}/status`, { method: 'PATCH', body: JSON.stringify({ status }) }); load();
   };
+  // Guarda nome e email do vendedor através da mesma rota segura usada pelo comprador.
+  const saveSellerProfile = async (event) => {
+    event.preventDefault();
+    setSellerProfileError('');
+    setSellerProfileMessage('');
+    try {
+      const updated = await api('/api/me', { method: 'PUT', body: JSON.stringify(sellerProfile) });
+      setSellerProfile({ name: updated.name, email: updated.email });
+      updateUser(updated);
+      setSellerProfileMessage('Dados atualizados com sucesso.');
+    } catch (error) {
+      setSellerProfileError(error.message);
+    }
+  };
   const labels = { pending: 'Pendente', sent: 'Enviada', delivered: 'Entregue' };
   return <main className="section seller"><p className="eyebrow">Área do vendedor</p><h1>Gerir a loja</h1>
+    <form className="profile-form seller-profile" onSubmit={saveSellerProfile}>
+      <h2>Dados pessoais</h2>
+      <label>Nome<input value={sellerProfile.name} onChange={(e) => setSellerProfile({ ...sellerProfile, name: e.target.value })} minLength="2" required /></label>
+      <label>Email<input type="email" value={sellerProfile.email} onChange={(e) => setSellerProfile({ ...sellerProfile, email: e.target.value })} required /></label>
+      {sellerProfileError && <p className="error">{sellerProfileError}</p>}
+      {sellerProfileMessage && <p className="success">{sellerProfileMessage}</p>}
+      <button className="primary-button">Guardar dados</button>
+    </form>
     <div className="seller-layout"><form className="seller-form" onSubmit={submit}><h2>{editing ? 'Editar obra' : 'Adicionar obra'}</h2><label>Nome<input value={form.name} onChange={(e) => setForm({ ...form, name: e.target.value })} required /></label><label>Descrição<textarea value={form.description} onChange={(e) => setForm({ ...form, description: e.target.value })} required /></label><div className="form-row"><label>Preço €<input type="number" step="0.01" value={form.price} onChange={(e) => setForm({ ...form, price: e.target.value })} required /></label><label>Stock<input type="number" value={form.stock} onChange={(e) => setForm({ ...form, stock: e.target.value })} required /></label></div><label>Categoria<select value={form.categoryId} onChange={(e) => setForm({ ...form, categoryId: e.target.value })}>{categories.map((c) => <option value={c.id} key={c.id}>{c.name}</option>)}</select></label><button className="primary-button">{editing ? 'Guardar alterações' : 'Adicionar obra'}</button>{editing && <button type="button" className="link-button" onClick={() => { setEditing(null); setForm({ name: '', description: '', price: '', stock: '', categoryId: '1', imageUrl: '/artworks/mondego.svg' }); }}>Cancelar edição</button>}</form>
     <section><h2>Encomendas</h2>{orders.map((order) => <article className="order-card" key={order.id}><div><strong>Encomenda #{order.id}</strong><span className={`status ${order.status}`}>{labels[order.status]}</span></div>{order.items.map((item) => <p key={item.id}>{item.product_name} × {item.quantity}</p>)}<select value={order.status} onChange={(e) => updateStatus(order.id, e.target.value)}><option value="pending">Pendente</option><option value="sent">Enviada</option><option value="delivered">Entregue</option></select></article>)}</section></div>
     <section className="manage-products"><h2>Catálogo</h2><div className="grid">{products.map((product) => <article className="manage-card" key={product.id}><img src={product.image_url} alt="" /><div><strong>{product.name}</strong><p>{money(product.price)} · Stock: {product.stock}</p><button onClick={() => edit(product)}>Editar</button><button onClick={() => remove(product.id)}>Eliminar</button></div></article>)}</div></section>
