@@ -19,6 +19,7 @@ button { cursor: pointer; }
 .header nav a.active { border-bottom-color: #25362d; }
 .header-actions { justify-self: end; display: flex; align-items: center; gap: 24px; font-size: 12px; }
 .account-link { color: #66685f; }
+.logout-button { border: 0; border-bottom: 1px solid #777; background: none; color: #66685f; padding: 2px 0; font-size: 12px; }
 .bag-link { display: flex; align-items: center; gap: 9px; font-weight: 700; }
 .bag-link span { width: 30px; height: 30px; border: 1px solid #aaa; border-radius: 50%; display: grid; place-items: center; font-size: 10px; }
 .hero { min-height: 660px; display: grid; grid-template-columns: 42% 58%; background: #dcd8cc; overflow: hidden; }

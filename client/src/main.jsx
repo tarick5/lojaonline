@@ -35,6 +35,7 @@ function RequireAuth({ role, children }) {
 
 function Header() {
   const { user, logout } = useAuth();
+  const navigate = useNavigate();
   const [cartCount, setCartCount] = useState(0);
   useEffect(() => {
     const update = () => setCartCount(JSON.parse(localStorage.getItem('artcoimbra-cart') || '[]').reduce((n, i) => n + i.quantity, 0));
@@ -53,7 +54,12 @@ function Header() {
         {user?.role === 'seller' && <NavLink to="/vendedor">Vendedor</NavLink>}
       </nav>
       <div className="header-actions">
-        {user ? <Link className="account-link" to={user.role === 'seller' ? '/vendedor' : '/conta'}>{user.name}</Link> : <Link className="account-link" to="/entrar">Iniciar sessão</Link>}
+        {user ? (
+          <>
+            <Link className="account-link" to={user.role === 'seller' ? '/vendedor' : '/conta'}>{user.name}</Link>
+            <button className="logout-button" type="button" onClick={() => { logout(); navigate('/entrar'); }}>Sair</button>
+          </>
+        ) : <Link className="account-link" to="/entrar">Iniciar sessão</Link>}
         <Link className="bag-link" to="/cesto" aria-label={`Cesto com ${cartCount} artigos`}>
           Cesto <span>{String(cartCount).padStart(2, '0')}</span>
         </Link>
