@@ -7,6 +7,8 @@ import './styles.css';
 const AuthContext = createContext(null);
 const money = (value) => new Intl.NumberFormat('pt-PT', { style: 'currency', currency: 'EUR' }).format(value);
 
+// Contexto partilhado que guarda a sessão do utilizador em todas as páginas.
+
 function AuthProvider({ children }) {
   const [user, setUser] = useState(() => JSON.parse(localStorage.getItem('artcoimbra-user') || 'null'));
   const login = (token, nextUser) => {
@@ -22,6 +24,14 @@ function AuthProvider({ children }) {
   return <AuthContext.Provider value={{ user, login, logout }}>{children}</AuthContext.Provider>;
 }
 const useAuth = () => useContext(AuthContext);
+
+// Protege páginas no frontend; a autorização real continua a ser validada pela API.
+function RequireAuth({ role, children }) {
+  const { user } = useAuth();
+  if (!user) return <main className="policy-page"><h1>Inicie sessão</h1><Link className="text-link" to="/entrar">Aceder à conta →</Link></main>;
+  if (role && user.role !== role) return <main className="policy-page"><h1>Acesso restrito</h1><p>Esta página é reservada ao perfil indicado.</p></main>;
+  return children;
+}
 
 function Header() {
   const { user, logout } = useAuth();
@@ -308,7 +318,7 @@ function SellerPage() {
   const [form, setForm] = useState({ name: '', description: '', price: '', stock: '', categoryId: '1', imageUrl: '/artworks/mondego.svg' });
   const [editing, setEditing] = useState(null);
   const load = () => {
-    api('/api/products').then(setProducts);
+    api('/api/products?limit=48').then((result) => setProducts(result.items || result));
     api('/api/orders').then(setOrders).catch(console.error);
   };
   useEffect(() => { api('/api/categories').then(setCategories); load(); }, []);
@@ -362,8 +372,8 @@ function App() {
     <Route path="/obra/:id" element={<ProductDetail />} />
     <Route path="/entrar" element={<AuthPage />} />
     <Route path="/cesto" element={<CartPage />} />
-    <Route path="/conta" element={<AccountPage />} />
-    <Route path="/vendedor" element={<SellerPage />} />
+    <Route path="/conta" element={<RequireAuth><AccountPage /></RequireAuth>} />
+    <Route path="/vendedor" element={<RequireAuth role="seller"><SellerPage /></RequireAuth>} />
     <Route path="/informacao/:type" element={<PolicyPage />} />
     <Route path="*" element={<main className="policy-page"><p className="eyebrow">Erro 404</p><h1>Página não encontrada</h1><p>A página que procurava não existe ou foi movida.</p><Link className="text-link" to="/">Voltar à página inicial</Link></main>} />
   </Routes>

@@ -119,3 +119,20 @@ Funcionalidades avançadas:
 - better-sqlite3 usa SQL parametrizado, chaves estrangeiras, índices e transações.
 - `helmet` adiciona cabeçalhos de segurança; JWT limita cada rota protegida.
 - Os ficheiros `.env`, a base SQLite e a pasta `node_modules` estão excluídos do Git.
+
+## Arquitetura backend
+
+A API está separada em:
+
+- `routes/`: definição dos recursos e métodos HTTP.
+- `controllers/`: validação da entrada e respostas HTTP.
+- `repositories/`: consultas SQL e operações sobre dados.
+- `middleware/`: autenticação, autorização e erros centralizados.
+
+## Testes
+
+Executar os testes da API:
+
+```bash
+npm test
+```
