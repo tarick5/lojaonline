@@ -20,3 +20,18 @@ db.exec(schema);
 
 const userCount = db.prepare('SELECT COUNT(*) AS count FROM users').get().count;
 if (userCount === 0) seedDatabase(db);
+
+const artworkImages = [
+  '/artworks/obra-1.jpg',
+  '/artworks/obra-2.jpg',
+  '/artworks/obra-3.jpg',
+  '/artworks/obra-4.jpg',
+  '/artworks/obra-5.jpg',
+  '/artworks/obra-6.jpg',
+  '/artworks/obra-7.jpg',
+  '/artworks/obra-1.jpg',
+];
+const updateImage = db.prepare('UPDATE products SET image_url = ? WHERE id = ?');
+for (const product of db.prepare('SELECT id FROM products ORDER BY id').all()) {
+  updateImage.run(artworkImages[(product.id - 1) % artworkImages.length], product.id);
+}

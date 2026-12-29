@@ -34,42 +34,42 @@ export function seedDatabase(db) {
     const products = [
       {
         name: 'Luz sobre o Mondego', category: 'Paisagem', price: 89,
-        stock: 3, imageUrl: '/artworks/mondego.svg',
+        stock: 3, imageUrl: '/artworks/obra-1.jpg',
         description: 'Uma interpretação serena do Mondego ao fim da tarde, com camadas de azul, areia e dourado. Acrílico sobre tela, 40 × 50 cm.',
       },
       {
         name: 'Pátio das Laranjeiras', category: 'Paisagem', price: 125,
-        stock: 2, imageUrl: '/artworks/patio.svg',
+        stock: 2, imageUrl: '/artworks/obra-2.jpg',
         description: 'Pátio imaginado no coração de Coimbra, onde a luz atravessa folhas e azulejos. Técnica mista sobre tela, 50 × 60 cm.',
       },
       {
         name: 'Azul de Coimbra', category: 'Azulejaria', price: 74,
-        stock: 4, imageUrl: '/artworks/azul.svg',
+        stock: 4, imageUrl: '/artworks/obra-3.jpg',
         description: 'Composição contemporânea inspirada nos azulejos tradicionais da cidade. Acrílico e folha metálica sobre madeira, 30 × 40 cm.',
       },
       {
         name: 'Jardim em Silêncio', category: 'Botânico', price: 96,
-        stock: 2, imageUrl: '/artworks/jardim.svg',
+        stock: 2, imageUrl: '/artworks/obra-4.jpg',
         description: 'Folhagem delicada em tons de verde-azeitona e terracota, pintada à mão para trazer calma a qualquer espaço. Óleo sobre tela, 40 × 40 cm.',
       },
       {
         name: 'Formas em Terracota', category: 'Abstrato', price: 110,
-        stock: 1, imageUrl: '/artworks/terracota.svg',
+        stock: 1, imageUrl: '/artworks/obra-5.jpg',
         description: 'Formas orgânicas e textura marcada, numa paleta quente inspirada na arquitetura de Coimbra. Acrílico sobre tela, 50 × 50 cm.',
       },
       {
         name: 'Margem Dourada', category: 'Paisagem', price: 135,
-        stock: 2, imageUrl: '/artworks/margem.svg',
+        stock: 2, imageUrl: '/artworks/obra-6.jpg',
         description: 'O encontro entre a cidade e o rio traduzido em pinceladas tranquilas e detalhes dourados. Acrílico sobre tela, 60 × 40 cm.',
       },
       {
         name: 'Azulejo da Saudade', category: 'Azulejaria', price: 68,
-        stock: 5, imageUrl: '/artworks/azul.svg',
+        stock: 5, imageUrl: '/artworks/obra-7.jpg',
         description: 'Peça decorativa única, feita à mão, com desenho geométrico inspirado nos padrões portugueses. Acrílico sobre painel, 30 × 30 cm.',
       },
       {
         name: 'Folhas ao Sol', category: 'Botânico', price: 82,
-        stock: 3, imageUrl: '/artworks/jardim.svg',
+        stock: 3, imageUrl: '/artworks/obra-1.jpg',
         description: 'Estudo botânico luminoso com pincelada leve e cores naturais. Guache sobre papel de algodão, 30 × 40 cm.',
       },
     ];

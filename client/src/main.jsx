@@ -1,6 +1,6 @@
 import React, { createContext, useContext, useEffect, useState } from 'react';
 import { createRoot } from 'react-dom/client';
-import { BrowserRouter, Link, NavLink, Route, Routes, useNavigate, useParams } from 'react-router-dom';
+import { BrowserRouter, Link, NavLink, Route, Routes, useNavigate, useParams, useSearchParams } from 'react-router-dom';
 import './styles.css';
 
 const AuthContext = createContext(null);
@@ -51,9 +51,9 @@ function Header() {
     <header className="header">
       <Link className="brand" to="/" aria-label="ArtCoimbra, página inicial"><strong>ARTCOIMBRA</strong></Link>
       <nav aria-label="Navegação principal">
-        <NavLink to="/catalogo">Todas as obras</NavLink>
-        <NavLink to="/catalogo">Paisagens</NavLink>
-        <NavLink to="/catalogo">Abstrato</NavLink>
+        <NavLink to="/catalogo" end>Todas as obras</NavLink>
+        <NavLink to="/catalogo?categoria=Paisagem">Paisagens</NavLink>
+        <NavLink to="/catalogo?categoria=Abstrato">Abstrato</NavLink>
         {user?.role === 'seller' && <NavLink to="/vendedor">Vendedor</NavLink>}
       </nav>
       <div className="header-actions">
@@ -108,6 +108,7 @@ function ProductCard({ product }) {
 function Home() {
   const [products, setProducts] = useState([]);
   useEffect(() => { api('/api/products').then(setProducts).catch(console.error); }, []);
+  const featured = products[0];
   return <>
     <main>
       <section className="hero">
@@ -118,8 +119,8 @@ function Home() {
           <Link className="hero-button" to="/catalogo">Ver coleção <span>→</span></Link>
         </div>
         <div className="hero-frame">
-          <img src="/artworks/mondego.svg" alt="Paisagem do Mondego em tons dourados" />
-          <div className="hero-caption"><span>Luz sobre o Mondego</span><strong>89 €</strong></div>
+          <img src={featured?.image_url || '/artworks/obra-1.jpg'} alt={featured?.name || 'Obra em destaque'} />
+          <div className="hero-caption"><span>{featured?.name || 'Luz sobre o Mondego'}</span><strong>{featured ? money(featured.price) : '89 €'}</strong></div>
         </div>
       </section>
       <section className="trust-bar" aria-label="Vantagens">
@@ -144,7 +145,14 @@ function Catalog() {
   const [products, setProducts] = useState([]);
   const [categories, setCategories] = useState([]);
   const [search, setSearch] = useState('');
-  const [category, setCategory] = useState('');
+  const [searchParams, setSearchParams] = useSearchParams();
+  const category = searchParams.get('categoria') || '';
+  const setCategory = (value) => {
+    const next = new URLSearchParams(searchParams);
+    if (value) next.set('categoria', value);
+    else next.delete('categoria');
+    setSearchParams(next);
+  };
   useEffect(() => { api('/api/categories').then(setCategories).catch(console.error); }, []);
   useEffect(() => {
     const params = new URLSearchParams();
