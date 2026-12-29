@@ -20,6 +20,7 @@ export function createApp() {
 
   const serverDirectory = dirname(fileURLToPath(import.meta.url));
   const clientDist = resolve(serverDirectory, '../../client/dist');
+  app.use('/uploads', express.static(resolve(serverDirectory, '../uploads')));
   if (existsSync(clientDist)) {
     app.use(express.static(clientDist));
     app.use((req, res, next) => {

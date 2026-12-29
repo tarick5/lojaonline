@@ -2,10 +2,11 @@
 // O token guardado no navegador é enviado automaticamente nas rotas privadas.
 export async function api(path, options = {}) {
   const token = localStorage.getItem('artcoimbra-token');
+  const isFormData = options.body instanceof FormData;
   const response = await fetch(path, {
     ...options,
     headers: {
-      'Content-Type': 'application/json',
+      ...(isFormData ? {} : { 'Content-Type': 'application/json' }),
       ...(token ? { Authorization: `Bearer ${token}` } : {}),
       ...options.headers,
     },

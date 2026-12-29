@@ -311,6 +311,7 @@ function CartPage() {
 function AccountPage() {
   const { user, updateUser } = useAuth();
   const [orders, setOrders] = useState([]);
+  const [editingProfile, setEditingProfile] = useState(false);
   const [profile, setProfile] = useState({ name: user?.name || '', email: user?.email || '' });
   const [profileMessage, setProfileMessage] = useState('');
   const [profileError, setProfileError] = useState('');
@@ -333,7 +334,15 @@ function AccountPage() {
   };
   return <main className="section narrow">
     <p className="eyebrow">Conta de {user.name}</p><h1>Perfil e encomendas</h1>
-    <form className="profile-form" onSubmit={saveProfile}><h2>Dados pessoais</h2><label>Nome<input value={profile.name} onChange={(e) => setProfile({ ...profile, name: e.target.value })} minLength="2" required /></label><label>Email<input type="email" value={profile.email} onChange={(e) => setProfile({ ...profile, email: e.target.value })} required /></label>{profileError && <p className="error">{profileError}</p>}{profileMessage && <p className="success">{profileMessage}</p>}<button className="primary-button">Guardar dados</button></form>
+    <button className="profile-edit-button" type="button" onClick={() => setEditingProfile((value) => !value)}>{editingProfile ? 'Fechar edição' : 'Editar dados pessoais'}</button>
+    {editingProfile && <form className="profile-form" onSubmit={saveProfile}>
+      <h2>Dados pessoais</h2>
+      <label>Nome<input value={profile.name} onChange={(e) => setProfile({ ...profile, name: e.target.value })} minLength="2" required /></label>
+      <label>Email<input type="email" value={profile.email} onChange={(e) => setProfile({ ...profile, email: e.target.value })} required /></label>
+      {profileError && <p className="error">{profileError}</p>}
+      {profileMessage && <p className="success">{profileMessage}</p>}
+      <button className="primary-button">Guardar dados</button>
+    </form>}
     <h2>As minhas encomendas</h2>{orders.length ? orders.map((order) => <article className="order-card" key={order.id}><div><strong>Encomenda #{order.id}</strong><span className={`status ${order.status}`}>{statusLabels[order.status]}</span></div><p>{new Date(order.created_at).toLocaleDateString('pt-PT')}</p>{order.items.map((item) => <p key={item.id}>{item.product_name} × {item.quantity} — {money(item.unit_price * item.quantity)}</p>)}<strong>Total: {money(order.total)}</strong></article>) : <p>Ainda não fez encomendas.</p>}
   </main>;
 }
@@ -347,6 +356,8 @@ function SellerPage() {
   const [sellerProfile, setSellerProfile] = useState({ name: user?.name || '', email: user?.email || '' });
   const [sellerProfileMessage, setSellerProfileMessage] = useState('');
   const [sellerProfileError, setSellerProfileError] = useState('');
+  const [editingProfile, setEditingProfile] = useState(false);
+  const [imageFile, setImageFile] = useState(null);
   const [form, setForm] = useState({ name: '', description: '', price: '', stock: '', categoryId: '1', imageUrl: '/artworks/mondego.svg' });
   const [editing, setEditing] = useState(null);
   const load = () => {
@@ -362,9 +373,16 @@ function SellerPage() {
     event.preventEvent?.();
     event.preventDefault();
     try {
-      if (editing) await api(`/api/products/${editing}`, { method: 'PUT', body: JSON.stringify(form) });
-      else await api('/api/products', { method: 'POST', body: JSON.stringify(form) });
-      setEditing(null); setForm({ name: '', description: '', price: '', stock: '', categoryId: '1', imageUrl: '/artworks/mondego.svg' }); load();
+      let finalForm = form;
+      if (imageFile) {
+        const uploadData = new FormData();
+        uploadData.append('image', imageFile);
+        const uploaded = await api('/api/uploads/product-image', { method: 'POST', body: uploadData });
+        finalForm = { ...form, imageUrl: uploaded.imageUrl };
+      }
+      if (editing) await api(`/api/products/${editing}`, { method: 'PUT', body: JSON.stringify(finalForm) });
+      else await api('/api/products', { method: 'POST', body: JSON.stringify(finalForm) });
+      setEditing(null); setImageFile(null); setForm({ name: '', description: '', price: '', stock: '', categoryId: '1', imageUrl: '/artworks/mondego.svg' }); load();
     } catch (error) { alert(error.message); }
   };
   const edit = (product) => {
@@ -395,14 +413,15 @@ function SellerPage() {
   };
   const labels = { pending: 'Pendente', sent: 'Enviada', delivered: 'Entregue' };
   return <main className="section seller"><p className="eyebrow">Área do vendedor</p><h1>Gerir a loja</h1>
-    <form className="profile-form seller-profile" onSubmit={saveSellerProfile}>
+    <button className="profile-edit-button" type="button" onClick={() => setEditingProfile((value) => !value)}>{editingProfile ? 'Fechar edição' : 'Editar dados pessoais'}</button>
+    {editingProfile && <form className="profile-form seller-profile" onSubmit={saveSellerProfile}>
       <h2>Dados pessoais</h2>
       <label>Nome<input value={sellerProfile.name} onChange={(e) => setSellerProfile({ ...sellerProfile, name: e.target.value })} minLength="2" required /></label>
       <label>Email<input type="email" value={sellerProfile.email} onChange={(e) => setSellerProfile({ ...sellerProfile, email: e.target.value })} required /></label>
       {sellerProfileError && <p className="error">{sellerProfileError}</p>}
       {sellerProfileMessage && <p className="success">{sellerProfileMessage}</p>}
       <button className="primary-button">Guardar dados</button>
-    </form>
+    </form>}
     <div className="seller-layout">
       <form className="seller-form" onSubmit={submit}>
         <h2>{editing ? 'Editar obra' : 'Adicionar obra'}</h2>
@@ -413,13 +432,16 @@ function SellerPage() {
           <label>Stock<input type="number" value={form.stock} onChange={(e) => setForm({ ...form, stock: e.target.value })} required /></label>
         </div>
         <label>Categoria<select value={form.categoryId} onChange={(e) => setForm({ ...form, categoryId: e.target.value })}>{categories.map((c) => <option value={c.id} key={c.id}>{c.name}</option>)}</select></label>
-        {/* Campo do URL da imagem: permite criar ou editar uma obra sem ocultar este requisito. */}
-        <label>Imagem da obra
+        {/* Upload real: envia o ficheiro para o servidor com multer. */}
+        <label>Adicionar imagem da obra
           <input
-            type="text"
-            value={form.imageUrl}
-            onChange={(e) => setForm({ ...form, imageUrl: e.target.value })}
-            placeholder="/artworks/obra-1.jpg"
+            type="file"
+            accept="image/jpeg,image/png,image/webp"
+            onChange={(e) => {
+              const file = e.target.files?.[0] || null;
+              setImageFile(file);
+              if (file) setForm({ ...form, imageUrl: URL.createObjectURL(file) });
+            }}
           />
         </label>
         {form.imageUrl && <img className="seller-image-preview" src={form.imageUrl} alt="Pré-visualização da obra" />}

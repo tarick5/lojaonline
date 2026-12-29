@@ -3,6 +3,7 @@ import { authenticate, requireSeller } from '../middleware/auth.js';
 import { register, login, me, updateMe } from '../controllers/authController.js';
 import { categories, favorites, toggleFavorite, createReview, createOrder, orders, updateOrderStatus } from '../controllers/commerceController.js';
 import { listProducts, getProduct, createProduct, updateProduct, deleteProduct } from '../controllers/productController.js';
+import { productUpload } from '../middleware/upload.js';
 
 // Este ficheiro apenas liga URLs HTTP às respetivas funções de controlo.
 export const routes = Router();
@@ -20,6 +21,11 @@ routes.get('/products/:id', getProduct);
 routes.post('/products', authenticate, requireSeller, createProduct);
 routes.put('/products/:id', authenticate, requireSeller, updateProduct);
 routes.delete('/products/:id', authenticate, requireSeller, deleteProduct);
+// Recebe o ficheiro enviado pelo vendedor e devolve o URL público.
+routes.post('/uploads/product-image', authenticate, requireSeller, productUpload, (req, res) => {
+  if (!req.file) return res.status(400).json({ error: 'Selecione uma imagem.' });
+  res.status(201).json({ imageUrl: `/uploads/${req.file.filename}` });
+});
 // Funcionalidades avançadas: favoritos, avaliações e encomendas.
 routes.get('/favorites', authenticate, favorites);
 routes.put('/favorites/:productId', authenticate, toggleFavorite);

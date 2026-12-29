@@ -117,6 +117,7 @@ Funcionalidades avançadas:
 - Favoritos.
 - Avaliações e comentários com média.
 - Estados da encomenda geridos pelo vendedor.
+- Upload real de imagens de produtos com multer.
 
 ## Decisões técnicas
 
