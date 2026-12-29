@@ -1,24 +1,10 @@
 import React, { createContext, useContext, useEffect, useState } from 'react';
 import { createRoot } from 'react-dom/client';
 import { BrowserRouter, Link, NavLink, Route, Routes, useNavigate, useParams, useSearchParams } from 'react-router-dom';
+import { api } from './services/api.js';
 import './styles.css';
 
 const AuthContext = createContext(null);
-const api = async (path, options = {}) => {
-  const token = localStorage.getItem('artcoimbra-token');
-  const response = await fetch(path, {
-    ...options,
-    headers: {
-      'Content-Type': 'application/json',
-      ...(token ? { Authorization: `Bearer ${token}` } : {}),
-      ...options.headers,
-    },
-  });
-  if (response.status === 204) return null;
-  const data = await response.json();
-  if (!response.ok) throw new Error(data.error || 'Erro de comunicação.');
-  return data;
-};
 const money = (value) => new Intl.NumberFormat('pt-PT', { style: 'currency', currency: 'EUR' }).format(value);
 
 function AuthProvider({ children }) {
@@ -107,7 +93,7 @@ function ProductCard({ product }) {
 
 function Home() {
   const [products, setProducts] = useState([]);
-  useEffect(() => { api('/api/products').then(setProducts).catch(console.error); }, []);
+  useEffect(() => { api('/api/products').then((result) => setProducts(result.items || result)).catch(console.error); }, []);
   const featured = products[0];
   return <>
     <main>
@@ -145,6 +131,11 @@ function Catalog() {
   const [products, setProducts] = useState([]);
   const [categories, setCategories] = useState([]);
   const [search, setSearch] = useState('');
+  const [sort, setSort] = useState('recent');
+  const [page, setPage] = useState(1);
+  const [pagination, setPagination] = useState({ page: 1, pages: 1, total: 0 });
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState('');
   const [searchParams, setSearchParams] = useSearchParams();
   const category = searchParams.get('categoria') || '';
   const setCategory = (value) => {
@@ -155,15 +146,33 @@ function Catalog() {
   };
   useEffect(() => { api('/api/categories').then(setCategories).catch(console.error); }, []);
   useEffect(() => {
+    setLoading(true);
+    setError('');
     const params = new URLSearchParams();
     if (search) params.set('search', search);
     if (category) params.set('category', category);
-    api(`/api/products?${params}`).then(setProducts).catch(console.error);
-  }, [search, category]);
+    params.set('sort', sort);
+    params.set('page', String(page));
+    api(`/api/products?${params}`)
+      .then((result) => { setProducts(result.items || []); setPagination(result.pagination || { page: 1, pages: 1, total: result.length || 0 }); })
+      .catch((err) => setError(err.message))
+      .finally(() => setLoading(false));
+  }, [search, category, sort, page]);
+  useEffect(() => { setPage(1); }, [search, category, sort]);
   return <main className="section"><p className="eyebrow">Coleção ArtCoimbra</p><h1>Obras disponíveis</h1>
-    <div className="filters"><input value={search} onChange={(e) => setSearch(e.target.value)} placeholder="Pesquisar uma obra..." /><select value={category} onChange={(e) => setCategory(e.target.value)}><option value="">Todas as categorias</option>{categories.map((item) => <option key={item.id} value={item.name}>{item.name}</option>)}</select></div>
-    <p className="result-count">{products.length} obra(s) encontrada(s)</p>
-    <div className="grid">{products.map((product) => <ProductCard key={product.id} product={product} />)}</div>
+    <div className="filters">
+      <input value={search} onChange={(e) => setSearch(e.target.value)} placeholder="Pesquisar uma obra..." />
+      <select value={category} onChange={(e) => setCategory(e.target.value)}><option value="">Todas as categorias</option>{categories.map((item) => <option key={item.id} value={item.name}>{item.name}</option>)}</select>
+    </div>
+    <div className="catalog-controls">
+      <p className="result-count">{pagination.total} obra(s) encontrada(s)</p>
+      <select aria-label="Ordenar obras" value={sort} onChange={(e) => setSort(e.target.value)}><option value="recent">Mais recentes</option><option value="old">Mais antigas</option><option value="priceAsc">Preço: menor para maior</option><option value="priceDesc">Preço: maior para menor</option></select>
+    </div>
+    {loading && <p className="loading">A carregar obras...</p>}
+    {error && <p className="error">{error}</p>}
+    {!loading && !error && products.length === 0 && <p className="empty-state">Não existem obras para estes filtros.</p>}
+    {!loading && <div className="grid">{products.map((product) => <ProductCard key={product.id} product={product} />)}</div>}
+    {pagination.pages > 1 && <div className="pagination" aria-label="Paginação">{Array.from({ length: pagination.pages }, (_, index) => <button key={index + 1} className={page === index + 1 ? 'active' : ''} onClick={() => setPage(index + 1)}>{index + 1}</button>)}</div>}
   </main>;
 }
 
@@ -173,9 +182,17 @@ function ProductDetail() {
   const [product, setProduct] = useState(null);
   const [rating, setRating] = useState(5);
   const [comment, setComment] = useState('');
-  const load = () => api(`/api/products/${id}`).then(setProduct).catch(console.error);
+  const [error, setError] = useState('');
+  const [loading, setLoading] = useState(true);
+  const load = () => {
+    setLoading(true);
+    setError('');
+    api(`/api/products/${id}`).then(setProduct).catch((err) => setError(err.message)).finally(() => setLoading(false));
+  };
   useEffect(load, [id]);
-  if (!product) return <main className="section">A carregar...</main>;
+  if (loading) return <main className="section"><p className="loading">A carregar obra...</p></main>;
+  if (error) return <main className="section"><p className="error">{error}</p><Link className="text-link" to="/catalogo">Voltar ao catálogo</Link></main>;
+  if (!product) return <main className="section"><h1>Obra não encontrada</h1></main>;
   const addToCart = () => {
     const cart = JSON.parse(localStorage.getItem('artcoimbra-cart') || '[]');
     const found = cart.find((item) => item.id === product.id);
@@ -191,7 +208,7 @@ function ProductDetail() {
   };
   return <main className="detail">
     <div className="detail-image"><img src={product.image_url || '/artworks/mondego.svg'} alt={product.name} /></div>
-    <div className="detail-info"><p className="eyebrow">{product.category_name}</p><h1>{product.name}</h1><p className="detail-price">{money(product.price)}</p><p>{product.description}</p><p><strong>{product.stock}</strong> unidade(s) disponível(is)</p><button className="primary-button" onClick={addToCart} disabled={product.stock < 1}>Adicionar ao cesto</button></div>
+    <div className="detail-info"><p className="eyebrow">{product.category_name}</p><h1>{product.name}</h1><p className="detail-price">{money(product.price)}</p><p>{product.description}</p><p className="seller-detail">Vendido por <strong>{product.seller_name}</strong></p><p><strong>{product.stock}</strong> unidade(s) disponível(is)</p><button className="primary-button" onClick={addToCart} disabled={product.stock < 1}>Adicionar ao cesto</button></div>
     <section className="reviews"><h2>Avaliações</h2>{product.reviews.length ? product.reviews.map((review) => <article key={review.id}><strong>{review.author}</strong><p className="stars">{'★'.repeat(review.rating)}{'☆'.repeat(5-review.rating)}</p><p>{review.comment}</p></article>) : <p>Ainda não há avaliações.</p>}
       {user && <form onSubmit={submitReview} className="review-form"><h3>Deixe a sua avaliação</h3><select value={rating} onChange={(e) => setRating(e.target.value)}><option value="5">5 — Excelente</option><option value="4">4 — Muito bom</option><option value="3">3 — Bom</option><option value="2">2 — Razoável</option><option value="1">1 — Fraco</option></select><textarea value={comment} onChange={(e) => setComment(e.target.value)} minLength="4" maxLength="600" required placeholder="Conte a sua experiência..." /><button className="primary-button">Publicar avaliação</button></form>}
     </section>
@@ -257,10 +274,30 @@ function CartPage() {
 function AccountPage() {
   const { user } = useAuth();
   const [orders, setOrders] = useState([]);
+  const [profile, setProfile] = useState({ name: user?.name || '', email: user?.email || '' });
+  const [profileMessage, setProfileMessage] = useState('');
+  const [profileError, setProfileError] = useState('');
   useEffect(() => { if (user) api('/api/orders').then(setOrders).catch(console.error); }, [user]);
+  useEffect(() => {
+    if (user) api('/api/me').then((data) => setProfile({ name: data.name, email: data.email })).catch(console.error);
+  }, [user]);
   if (!user) return <main className="section"><h1>Inicie sessão</h1><Link className="primary-button" to="/entrar">Entrar</Link></main>;
   const statusLabels = { pending: 'Pendente', sent: 'Enviada', delivered: 'Entregue' };
-  return <main className="section narrow"><p className="eyebrow">Conta de {user.name}</p><h1>As minhas encomendas</h1>{orders.length ? orders.map((order) => <article className="order-card" key={order.id}><div><strong>Encomenda #{order.id}</strong><span className={`status ${order.status}`}>{statusLabels[order.status]}</span></div><p>{new Date(order.created_at).toLocaleDateString('pt-PT')}</p>{order.items.map((item) => <p key={item.id}>{item.product_name} × {item.quantity} — {money(item.unit_price * item.quantity)}</p>)}<strong>Total: {money(order.total)}</strong></article>) : <p>Ainda não fez encomendas.</p>}</main>;
+  const saveProfile = async (event) => {
+    event.preventDefault();
+    setProfileError('');
+    setProfileMessage('');
+    try {
+      const updated = await api('/api/me', { method: 'PUT', body: JSON.stringify(profile) });
+      setProfile({ name: updated.name, email: updated.email });
+      setProfileMessage('Dados atualizados com sucesso.');
+    } catch (error) { setProfileError(error.message); }
+  };
+  return <main className="section narrow">
+    <p className="eyebrow">Conta de {user.name}</p><h1>Perfil e encomendas</h1>
+    <form className="profile-form" onSubmit={saveProfile}><h2>Dados pessoais</h2><label>Nome<input value={profile.name} onChange={(e) => setProfile({ ...profile, name: e.target.value })} minLength="2" required /></label><label>Email<input type="email" value={profile.email} onChange={(e) => setProfile({ ...profile, email: e.target.value })} required /></label>{profileError && <p className="error">{profileError}</p>}{profileMessage && <p className="success">{profileMessage}</p>}<button className="primary-button">Guardar dados</button></form>
+    <h2>As minhas encomendas</h2>{orders.length ? orders.map((order) => <article className="order-card" key={order.id}><div><strong>Encomenda #{order.id}</strong><span className={`status ${order.status}`}>{statusLabels[order.status]}</span></div><p>{new Date(order.created_at).toLocaleDateString('pt-PT')}</p>{order.items.map((item) => <p key={item.id}>{item.product_name} × {item.quantity} — {money(item.unit_price * item.quantity)}</p>)}<strong>Total: {money(order.total)}</strong></article>) : <p>Ainda não fez encomendas.</p>}
+  </main>;
 }
 
 function SellerPage() {
@@ -308,6 +345,7 @@ function SellerPage() {
 function PolicyPage() {
   const { type } = useParams();
   const content = {
+    sobre: ['Sobre a ArtCoimbra', 'A ArtCoimbra é uma loja académica de arte inspirada em Coimbra. O projeto demonstra uma aplicação completa de comércio eletrónico com catálogo, conta de utilizador, cesto e gestão de encomendas.'],
     termos: ['Termos e condições', 'Ao utilizar a ArtCoimbra, aceita utilizar a plataforma de forma lícita. Os preços, disponibilidade e características das obras são apresentados antes da confirmação da encomenda.'],
     privacidade: ['Privacidade', 'A ArtCoimbra utiliza os dados fornecidos apenas para criar contas, processar encomendas e melhorar a experiência de compra. Não vendemos dados pessoais a terceiros.'],
     devolucoes: ['Devoluções e entregas', 'Em caso de obra danificada ou diferente da encomendada, contacte-nos através do email indicado no rodapé. A comunicação deve ser feita imediatamente após a entrega, com fotografias do dano.'],
@@ -327,6 +365,7 @@ function App() {
     <Route path="/conta" element={<AccountPage />} />
     <Route path="/vendedor" element={<SellerPage />} />
     <Route path="/informacao/:type" element={<PolicyPage />} />
+    <Route path="*" element={<main className="policy-page"><p className="eyebrow">Erro 404</p><h1>Página não encontrada</h1><p>A página que procurava não existe ou foi movida.</p><Link className="text-link" to="/">Voltar à página inicial</Link></main>} />
   </Routes>
   <footer className="site-footer">
     <div className="footer-main">

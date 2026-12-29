@@ -82,6 +82,20 @@ app.get('/api/me', userFromToken, (req, res) => {
   res.json(user);
 });
 
+app.put('/api/me', userFromToken, (req, res) => {
+  try {
+    const data = z.object({
+      name: z.string().trim().min(2).max(80),
+      email: z.email('Indique um email válido.').toLowerCase(),
+    }).parse(req.body);
+    const existing = db.prepare('SELECT id FROM users WHERE email=? AND id<>?').get(data.email, req.user.id);
+    if (existing) return res.status(409).json({ error: 'Já existe uma conta com este email.' });
+    db.prepare('UPDATE users SET name=?, email=? WHERE id=?').run(data.name, data.email, req.user.id);
+    const user = db.prepare('SELECT id, name, email, role, created_at FROM users WHERE id=?').get(req.user.id);
+    res.json(user);
+  } catch (error) { sendError(res, error); }
+});
+
 app.get('/api/categories', (_req, res) => {
   res.json(db.prepare('SELECT * FROM categories ORDER BY name').all());
 });
@@ -89,6 +103,10 @@ app.get('/api/categories', (_req, res) => {
 app.get('/api/products', (req, res) => {
   const search = String(req.query.search || '').trim();
   const category = String(req.query.category || '').trim();
+  const sort = String(req.query.sort || 'recent');
+  const page = Math.max(1, Number.parseInt(String(req.query.page || '1'), 10) || 1);
+  const limit = Math.min(48, Math.max(1, Number.parseInt(String(req.query.limit || '12'), 10) || 12));
+  const offset = (page - 1) * limit;
   const params = [];
   let sql = `
     SELECT p.*, c.name AS category_name,
@@ -102,16 +120,34 @@ app.get('/api/products', (req, res) => {
   if (search) { where.push('(p.name LIKE ? OR p.description LIKE ?)'); params.push(`%${search}%`, `%${search}%`); }
   if (category) { where.push('c.name = ?'); params.push(category); }
   if (where.length) sql += ` WHERE ${where.join(' AND ')}`;
-  sql += ' GROUP BY p.id ORDER BY p.created_at DESC';
-  res.json(db.prepare(sql).all(...params));
+  sql += ' GROUP BY p.id';
+  const orderBy = {
+    priceAsc: ' p.price ASC',
+    priceDesc: ' p.price DESC',
+    old: ' p.created_at ASC',
+    recent: ' p.created_at DESC',
+  }[sort] || ' p.created_at DESC';
+  sql += ` ORDER BY${orderBy}`;
+
+  const countSql = `
+    SELECT COUNT(*) AS count FROM products p
+    JOIN categories c ON c.id=p.category_id
+    ${where.length ? `WHERE ${where.join(' AND ')}` : ''}
+  `;
+  const countParams = params.slice();
+  const total = db.prepare(countSql).get(...countParams).count;
+  sql += ' LIMIT ? OFFSET ?';
+  const products = db.prepare(sql).all(...params, limit, offset);
+  res.json({ items: products, pagination: { page, limit, total, pages: Math.max(1, Math.ceil(total / limit)) } });
 });
 
 app.get('/api/products/:id', (req, res) => {
   const product = db.prepare(`
-    SELECT p.*, c.name AS category_name,
+    SELECT p.*, c.name AS category_name, u.name AS seller_name,
       COALESCE(ROUND(AVG(r.rating), 1), 0) AS rating_average,
       COUNT(r.id) AS review_count
     FROM products p JOIN categories c ON c.id = p.category_id
+    JOIN users u ON u.id=p.seller_id
     LEFT JOIN reviews r ON r.product_id = p.id
     WHERE p.id = ? GROUP BY p.id
   `).get(req.params.id);
