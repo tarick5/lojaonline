@@ -46,18 +46,24 @@ function Header() {
     window.addEventListener('cart-change', update);
     return () => window.removeEventListener('cart-change', update);
   }, []);
-  return <header className="header">
-    <Link className="brand" to="/"><span>AC</span><strong>ArtCoimbra</strong></Link>
-    <nav>
-      <NavLink to="/catalogo">Obras</NavLink>
-      {user && <NavLink to="/conta">As minhas encomendas</NavLink>}
-      {user?.role === 'seller' && <NavLink to="/vendedor">Área do vendedor</NavLink>}
-    </nav>
-    <div className="header-actions">
-      {user ? <button className="text-button" onClick={logout}>Sair</button> : <Link to="/entrar">Entrar</Link>}
-      <Link className="cart-link" to="/cesto" aria-label="Cesto">Cesto <b>{cartCount}</b></Link>
-    </div>
-  </header>;
+  return <>
+    <div className="announcement">Envio seguro em Portugal · Entrega preparada com cuidado</div>
+    <header className="header">
+      <Link className="brand" to="/" aria-label="ArtCoimbra, página inicial"><strong>ARTCOIMBRA</strong></Link>
+      <nav aria-label="Navegação principal">
+        <NavLink to="/catalogo">Todas as obras</NavLink>
+        <NavLink to="/catalogo">Paisagens</NavLink>
+        <NavLink to="/catalogo">Abstrato</NavLink>
+        {user?.role === 'seller' && <NavLink to="/vendedor">Vendedor</NavLink>}
+      </nav>
+      <div className="header-actions">
+        {user ? <Link className="account-link" to={user.role === 'seller' ? '/vendedor' : '/conta'}>{user.name}</Link> : <Link className="account-link" to="/entrar">Iniciar sessão</Link>}
+        <Link className="bag-link" to="/cesto" aria-label={`Cesto com ${cartCount} artigos`}>
+          Cesto <span>{String(cartCount).padStart(2, '0')}</span>
+        </Link>
+      </div>
+    </header>
+  </>;
 }
 
 function ProductCard({ product }) {
@@ -79,15 +85,22 @@ function ProductCard({ product }) {
     localStorage.setItem('artcoimbra-cart', JSON.stringify(cart));
     window.dispatchEvent(new Event('cart-change'));
   };
-  return <article className="card">
-    <Link className="card-image" to={`/obra/${product.id}`}>
+  return <article className="art-card">
+    <Link className="art-card-image" to={`/obra/${product.id}`}>
+      <span className="art-badge">{product.stock > 0 ? 'Disponível' : 'Esgotada'}</span>
       <img src={product.image_url || '/artworks/mondego.svg'} alt={product.name} />
+      <span className="quick-add" onClick={(event) => { event.preventEvent?.(); event.preventDefault(); addToCart(); }}>Adicionar ao cesto</span>
     </Link>
-    <div className="card-content">
-      <div className="card-top"><span>{product.category_name}</span><button className={favorite ? 'favorite active' : 'favorite'} onClick={toggleFavorite} aria-label="Favorito">♥</button></div>
-      <h3><Link to={`/obra/${product.id}`}>{product.name}</Link></h3>
-      <p>{product.rating_average ? `${Number(product.rating_average).toFixed(1)} ★ · ${product.review_count} avaliação(ões)` : 'Sem avaliações'}</p>
-      <div className="card-bottom"><strong>{money(product.price)}</strong><button className="small-button" onClick={addToCart} disabled={product.stock < 1}>{product.stock < 1 ? 'Esgotada' : 'Adicionar'}</button></div>
+    <div className="art-card-content">
+      <p>{product.category_name}</p>
+      <div className="art-card-title">
+        <h3><Link to={`/obra/${product.id}`}>{product.name}</Link></h3>
+        <button className={favorite ? 'favorite active' : 'favorite'} onClick={toggleFavorite} aria-label="Adicionar aos favoritos">♡</button>
+      </div>
+      <div className="art-card-meta">
+        <strong>{money(product.price)}</strong>
+        <span>{product.rating_average ? `${Number(product.rating_average).toFixed(1)} ★ (${product.review_count})` : 'Novo'}</span>
+      </div>
     </div>
   </article>;
 }
@@ -96,11 +109,34 @@ function Home() {
   const [products, setProducts] = useState([]);
   useEffect(() => { api('/api/products').then(setProducts).catch(console.error); }, []);
   return <>
-    <section className="hero">
-      <div><p className="eyebrow">Arte portuguesa contemporânea</p><h1>Transforme o seu espaço com arte que conta histórias.</h1><p>Obras originais de inspiração coimbrã, feitas para permanecer.</p><Link className="primary-button" to="/catalogo">Explorar a coleção</Link></div>
-      <div className="hero-art"><img src="/artworks/mondego.svg" alt="Obra Luz sobre o Mondego" /></div>
-    </section>
-    <section className="section"><div className="section-heading"><div><p className="eyebrow">Seleção da semana</p><h2>Obras em destaque</h2></div><Link to="/catalogo">Ver todas →</Link></div><div className="grid">{products.slice(0, 4).map((product) => <ProductCard key={product.id} product={product} />)}</div></section>
+    <main>
+      <section className="hero">
+        <div className="hero-copy">
+          <p className="eyebrow">Coleção Coimbra 2026</p>
+          <h1>Arte para tornar cada espaço seu.</h1>
+          <p>Obras originais inspiradas na luz, história e paisagens de Coimbra.</p>
+          <Link className="hero-button" to="/catalogo">Ver coleção <span>→</span></Link>
+        </div>
+        <div className="hero-frame">
+          <img src="/artworks/mondego.svg" alt="Paisagem do Mondego em tons dourados" />
+          <div className="hero-caption"><span>Luz sobre o Mondego</span><strong>89 €</strong></div>
+        </div>
+      </section>
+      <section className="trust-bar" aria-label="Vantagens">
+        <div><strong>Entrega cuidadosa</strong><span>Embalagem preparada para arte</span></div>
+        <div><strong>Artistas independentes</strong><span>Cada peça tem uma história</span></div>
+        <div><strong>Compra segura</strong><span>Dados protegidos e pagamento seguro</span></div>
+      </section>
+      <section className="collection-section">
+        <div className="section-heading"><div><p className="eyebrow">Escolhas da semana</p><h2>Mais procuradas</h2></div><Link className="view-all" to="/catalogo">Ver todas <span>→</span></Link></div>
+        <div className="art-grid">{products.slice(0, 4).map((product) => <ProductCard key={product.id} product={product} />)}</div>
+      </section>
+      <section className="story-section">
+        <div className="story-image"><img src="/artworks/patio.svg" alt="Pátio inspirado em Coimbra" /></div>
+        <div className="story-copy"><p className="eyebrow">Feito em Coimbra</p><h2>Uma cidade, vista por quem vive aqui.</h2><p>A ArtCoimbra nasce da vontade de aproximar a arte contemporânea dos espaços quotidianos. Escolhemos formas, cores e motivos com raízes locais.</p><Link className="text-link" to="/catalogo">Conhecer a coleção →</Link></div>
+      </section>
+      <section className="newsletter"><p className="eyebrow">Novidades ArtCoimbra</p><h2>Receba novas obras em primeira mão.</h2><form onSubmit={(event) => event.preventDefault()}><label className="sr-only" htmlFor="newsletter-email">Email</label><input id="newsletter-email" type="email" placeholder="O seu email" required /><button>Subscrever</button></form></section>
+    </main>
   </>;
 }
 
@@ -261,6 +297,18 @@ function SellerPage() {
   </main>;
 }
 
+function PolicyPage() {
+  const { type } = useParams();
+  const content = {
+    termos: ['Termos e condições', 'Ao utilizar a ArtCoimbra, aceita utilizar a plataforma de forma lícita. Os preços, disponibilidade e características das obras são apresentados antes da confirmação da encomenda.'],
+    privacidade: ['Privacidade', 'A ArtCoimbra utiliza os dados fornecidos apenas para criar contas, processar encomendas e melhorar a experiência de compra. Não vendemos dados pessoais a terceiros.'],
+    devolucoes: ['Devoluções e entregas', 'Em caso de obra danificada ou diferente da encomendada, contacte-nos através do email indicado no rodapé. A comunicação deve ser feita imediatamente após a entrega, com fotografias do dano.'],
+    responsabilidade: ['Termos de responsabilidade', 'Esta plataforma é um projeto académico e demonstra um processo de compra fictício. Os pagamentos não são processados e os dados de encomenda não devem ser considerados reais.'],
+  };
+  const page = content[type] || content.responsabilidade;
+  return <main className="policy-page"><p className="eyebrow">Informação legal</p><h1>{page[0]}</h1><p>{page[1]}</p></main>;
+}
+
 function App() {
   return <AuthProvider><BrowserRouter><Header /><Routes>
     <Route path="/" element={<Home />} />
@@ -270,7 +318,18 @@ function App() {
     <Route path="/cesto" element={<CartPage />} />
     <Route path="/conta" element={<AccountPage />} />
     <Route path="/vendedor" element={<SellerPage />} />
-  </Routes><footer><strong>ArtCoimbra</strong><span>Arte portuguesa contemporânea · Coimbra</span></footer></BrowserRouter></AuthProvider>;
+    <Route path="/informacao/:type" element={<PolicyPage />} />
+  </Routes>
+  <footer className="site-footer">
+    <div className="footer-main">
+      <div className="footer-brand"><strong>ARTCOIMBRA</strong><p>Arte contemporânea inspirada em Coimbra.</p></div>
+      <div className="footer-column"><strong>Explorar</strong><Link to="/catalogo">Todas as obras</Link><Link to="/catalogo">Mais procuradas</Link><Link to="/informacao/devolucoes">Entrega e devoluções</Link></div>
+      <div className="footer-column"><strong>Serviço</strong><Link to="/entrar">A minha conta</Link><Link to="/conta">As minhas encomendas</Link><Link to="/cesto">Cesto</Link></div>
+      <div className="footer-column"><strong>Informação</strong><Link to="/informacao/sobre">Sobre a ArtCoimbra</Link><Link to="/informacao/privacidade">Privacidade</Link><Link to="/informacao/termos">Termos e condições</Link></div>
+    </div>
+    <div className="footer-bottom"><span>© 2026 ArtCoimbra. Projeto académico.</span><div><Link to="/informacao/termos">Termos</Link><Link to="/informacao/privacidade">Privacidade</Link><Link to="/informacao/responsabilidade">Responsabilidade</Link></div></div>
+  </footer>
+  </BrowserRouter></AuthProvider>;
 }
 
 createRoot(document.getElementById('root')).render(<App />);
