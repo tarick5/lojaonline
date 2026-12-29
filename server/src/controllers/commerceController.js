@@ -1,18 +1,23 @@
 import { z } from 'zod';
 import { store } from '../repositories/store.js';
 
+// Agrupa as operações de categorias, favoritos, avaliações, encomendas e estados.
+// Lista as categorias usadas pelo filtro público.
 export function categories(_req, res) {
   res.json(store.categories());
 }
 
+// Devolve os favoritos guardados pelo utilizador.
 export function favorites(req, res) {
   res.json(store.favorites(req.user.id));
 }
 
+// Adiciona ou remove um favorito conforme o estado atual.
 export function toggleFavorite(req, res) {
   res.json({ favorite: store.toggleFavorite(req.user.id, req.params.productId) });
 }
 
+// Valida uma classificação e comentário antes de guardar a avaliação.
 export function createReview(req, res, next) {
   try {
     const data = z.object({ rating: z.coerce.number().int().min(1).max(5), comment: z.string().trim().min(4).max(600) }).parse(req.body);
@@ -21,6 +26,7 @@ export function createReview(req, res, next) {
   } catch (error) { next(error); }
 }
 
+// Valida o checkout e delega cálculo do total e stock ao repositório transacional.
 export function createOrder(req, res, next) {
   try {
     const data = z.object({
@@ -37,10 +43,12 @@ export function createOrder(req, res, next) {
   }
 }
 
+// Devolve encomendas próprias do comprador ou relacionadas com o vendedor.
 export function orders(req, res) {
   res.json(store.ordersFor(req.user));
 }
 
+// Permite ao vendedor mudar o estado apenas de encomendas que incluem as suas obras.
 export function updateOrderStatus(req, res, next) {
   try {
     const data = z.object({ status: z.enum(['pending', 'sent', 'delivered']) }).parse(req.body);

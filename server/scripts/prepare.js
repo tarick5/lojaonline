@@ -2,6 +2,7 @@ import { randomBytes } from 'node:crypto';
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { dirname, resolve } from 'node:path';
 
+// Prepara uma chave JWT local segura sem guardar segredos no repositório.
 const serverDirectory = resolve('server');
 const environmentFile = resolve(serverDirectory, '.env');
 const exampleFile = resolve(serverDirectory, '.env.example');

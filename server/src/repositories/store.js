@@ -10,6 +10,7 @@ export const store = {
   findEmailOwnedByAnother: (email, id) => db.prepare('SELECT id FROM users WHERE email=? AND id<>?').get(email, id),
   categories: () => db.prepare('SELECT * FROM categories ORDER BY name').all(),
   listProducts(query) {
+    // Constrói filtros e paginação com parâmetros separados; nunca concatena texto digitado pelo utilizador no SQL.
     const search = String(query.search || '').trim();
     const category = String(query.category || '').trim();
     const sort = String(query.sort || 'recent');
@@ -70,6 +71,7 @@ export const store = {
     db.prepare('INSERT INTO reviews (buyer_id,product_id,rating,comment) VALUES (?,?,?,?)').run(userId, productId, rating, comment);
   },
   createOrder(userId, data) {
+    // Esta transação lê o stock, calcula o total e altera a encomenda e o stock em conjunto.
     return db.transaction(() => {
       let total = 0;
       const items = data.items.map((item) => {

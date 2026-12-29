@@ -1,5 +1,11 @@
 # ArtCoimbra
 
+<!--
+Comentários didáticos em português:
+Os ficheiros JavaScript, JSX, SQL, CSS, HTML e ficheiros de configuração foram
+comentados para explicar cada parte importante da aplicação ao aluno.
+-->
+
 Loja online fullstack de arte e quadros inspirada em Coimbra. Projeto individual desenvolvido com React, Node.js/Express e SQLite.
 
 ## Tecnologias

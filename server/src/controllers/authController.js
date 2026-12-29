@@ -5,6 +5,7 @@ import { store } from '../repositories/store.js';
 
 const secret = process.env.JWT_SECRET || 'artcoimbra-local-development-only';
 
+// Valida os dados de registo, cifra a palavra-passe e cria o utilizador.
 export function register(req, res, next) {
   try {
     const data = z.object({
@@ -23,6 +24,7 @@ export function register(req, res, next) {
   } catch (error) { next(error); }
 }
 
+// Verifica a palavra-passe, confirma o perfil escolhido e cria o JWT.
 export function login(req, res, next) {
   try {
     const data = z.object({
@@ -42,10 +44,12 @@ export function login(req, res, next) {
   } catch (error) { next(error); }
 }
 
+// Devolve os dados básicos do utilizador identificado pelo token.
 export function me(req, res) {
   res.json(store.findUserById(req.user.id));
 }
 
+// Atualiza nome e email depois de verificar que o email não pertence a outro utilizador.
 export function updateMe(req, res, next) {
   try {
     const data = z.object({ name: z.string().trim().min(2).max(80), email: z.email().toLowerCase() }).parse(req.body);

@@ -9,6 +9,7 @@ const money = (value) => new Intl.NumberFormat('pt-PT', { style: 'currency', cur
 
 // Contexto partilhado que guarda a sessão do utilizador em todas as páginas.
 
+// Guarda o utilizador autenticado e permite iniciar ou terminar a sessão.
 function AuthProvider({ children }) {
   const [user, setUser] = useState(() => JSON.parse(localStorage.getItem('artcoimbra-user') || 'null'));
   const login = (token, nextUser) => {
@@ -26,6 +27,7 @@ function AuthProvider({ children }) {
 const useAuth = () => useContext(AuthContext);
 
 // Protege páginas no frontend; a autorização real continua a ser validada pela API.
+// Bloqueia páginas que exigem sessão ou um perfil específico.
 function RequireAuth({ role, children }) {
   const { user } = useAuth();
   if (!user) return <main className="policy-page"><h1>Inicie sessão</h1><Link className="text-link" to="/entrar">Aceder à conta →</Link></main>;
@@ -33,6 +35,7 @@ function RequireAuth({ role, children }) {
   return children;
 }
 
+// Cabeçalho partilhado por todas as páginas, com navegação e cesto.
 function Header() {
   const { user, logout } = useAuth();
   const navigate = useNavigate();
@@ -68,6 +71,7 @@ function Header() {
   </>;
 }
 
+// Cartão reutilizável que mostra uma obra, favorito e adição ao cesto.
 function ProductCard({ product }) {
   const { user } = useAuth();
   const [favorite, setFavorite] = useState(false);
@@ -107,6 +111,7 @@ function ProductCard({ product }) {
   </article>;
 }
 
+// Página inicial com destaque, procura dinâmica e apresentação da loja.
 function Home() {
   const [products, setProducts] = useState([]);
   useEffect(() => { api('/api/products').then((result) => setProducts(result.items || result)).catch(console.error); }, []);
@@ -143,6 +148,7 @@ function Home() {
   </>;
 }
 
+// Catálogo com pesquisa, categorias, ordenação, carregamento e paginação.
 function Catalog() {
   const [products, setProducts] = useState([]);
   const [categories, setCategories] = useState([]);
@@ -192,6 +198,7 @@ function Catalog() {
   </main>;
 }
 
+// Página de detalhe com vendedor, stock, avaliações e comentário.
 function ProductDetail() {
   const { id } = useParams();
   const { user } = useAuth();
@@ -231,6 +238,7 @@ function ProductDetail() {
   </main>;
 }
 
+// Formulário de entrada ou criação de conta com escolha de perfil.
 function AuthPage() {
   const [mode, setMode] = useState('login');
   const [form, setForm] = useState({ name: '', email: '', password: '', role: 'buyer' });
@@ -263,6 +271,7 @@ function AuthPage() {
   </form></main>;
 }
 
+// Cesto persistente e checkout com endereço e confirmação da encomenda.
 function CartPage() {
   const { user } = useAuth();
   const navigate = useNavigate();
@@ -292,6 +301,7 @@ function CartPage() {
   <aside className="checkout"><h2>Resumo</h2><p><span>Subtotal</span><strong>{money(total)}</strong></p><form onSubmit={checkout}><label>Morada<input value={address.address} onChange={(e) => setAddress({ ...address, address: e.target.value })} required /></label><label>Cidade<input value={address.city} onChange={(e) => setAddress({ ...address, city: e.target.value })} required /></label><label>Código postal<input value={address.postalCode} onChange={(e) => setAddress({ ...address, postalCode: e.target.value })} required /></label>{message && <p className="error">{message}</p>}<button className="primary-button">{user ? 'Confirmar encomenda' : 'Entrar para encomendar'}</button></form></aside></main>;
 }
 
+// Perfil básico do comprador e histórico das suas encomendas.
 function AccountPage() {
   const { user } = useAuth();
   const [orders, setOrders] = useState([]);
@@ -321,6 +331,7 @@ function AccountPage() {
   </main>;
 }
 
+// Painel do vendedor para obras e estados das encomendas.
 function SellerPage() {
   const { user } = useAuth();
   const [products, setProducts] = useState([]);
@@ -363,6 +374,7 @@ function SellerPage() {
   </main>;
 }
 
+// Páginas legais e informativas escolhidas pela rota.
 function PolicyPage() {
   const { type } = useParams();
   const content = {
@@ -376,6 +388,7 @@ function PolicyPage() {
   return <main className="policy-page"><p className="eyebrow">Informação legal</p><h1>{page[0]}</h1><p>{page[1]}</p></main>;
 }
 
+// Componente principal que define todas as rotas da aplicação.
 function App() {
   return <AuthProvider><BrowserRouter><Header /><Routes>
     <Route path="/" element={<Home />} />

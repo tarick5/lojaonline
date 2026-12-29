@@ -1,3 +1,4 @@
+// Esquema relacional: tabelas, regras CHECK, relações FK e índices da aplicação.
 export const schema = `
   CREATE TABLE IF NOT EXISTS users (
     id INTEGER PRIMARY KEY AUTOINCREMENT,

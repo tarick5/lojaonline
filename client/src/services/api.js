@@ -1,3 +1,5 @@
+// Este módulo centraliza todas as chamadas HTTP feitas pelo frontend.
+// O token guardado no navegador é enviado automaticamente nas rotas privadas.
 export async function api(path, options = {}) {
   const token = localStorage.getItem('artcoimbra-token');
   const response = await fetch(path, {

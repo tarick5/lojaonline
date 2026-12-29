@@ -6,6 +6,7 @@ import { fileURLToPath } from 'node:url';
 import { schema } from './schema.js';
 import { seedDatabase } from './seedData.js';
 
+// Resolve um caminho absoluto para a base, independentemente da pasta de onde o servidor é iniciado.
 const moduleDirectory = dirname(fileURLToPath(import.meta.url));
 const defaultDatabasePath = resolve(moduleDirectory, '../../data/artcoimbra.sqlite');
 const databasePath = process.env.DATABASE_FILE
@@ -18,6 +19,7 @@ db.pragma('foreign_keys = ON');
 db.pragma('journal_mode = WAL');
 db.exec(schema);
 
+// O seed só é executado quando não existem utilizadores na base.
 const userCount = db.prepare('SELECT COUNT(*) AS count FROM users').get().count;
 if (userCount === 0) seedDatabase(db);
 

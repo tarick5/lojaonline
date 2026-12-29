@@ -1,5 +1,6 @@
 import bcrypt from 'bcryptjs';
 
+// Insere contas, categorias, obras, uma encomenda e uma avaliação de demonstração.
 export function seedDatabase(db) {
   const insertUser = db.prepare(`
     INSERT INTO users (name, email, password_hash, role)
