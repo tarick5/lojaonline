@@ -72,6 +72,46 @@ export function seedDatabase(db) {
         stock: 3, imageUrl: '/artworks/obra-1.jpg',
         description: 'Estudo botânico luminoso com pincelada leve e cores naturais. Guache sobre papel de algodão, 30 × 40 cm.',
       },
+      {
+        name: 'Manhã sobre a Serra', category: 'Paisagem', price: 118,
+        stock: 3, imageUrl: '/artworks/paisagem-1.jpg',
+        description: 'Neblina suave atravessando serras verdes ao amanhecer. Pintura contemporânea sobre tela, 50 × 70 cm.',
+      },
+      {
+        name: 'Rio Entre Vilas', category: 'Paisagem', price: 142,
+        stock: 2, imageUrl: '/artworks/paisagem-2.jpg',
+        description: 'Casa junto ao rio numa composição serena de verde e azul. Técnica mista sobre tela, 60 × 80 cm.',
+      },
+      {
+        name: 'Colinas de Outono', category: 'Paisagem', price: 105,
+        stock: 4, imageUrl: '/artworks/paisagem-3.jpg',
+        description: 'Horizonte dourado inspirado nas paisagens do interior de Portugal. Acrílico sobre tela, 40 × 60 cm.',
+      },
+      {
+        name: 'Vale Desperta', category: 'Paisagem', price: 128,
+        stock: 2, imageUrl: '/artworks/paisagem-4.jpg',
+        description: 'Vale iluminado por uma manhã tranquila, com pinceladas largas e luminosas. Acrílico sobre tela, 50 × 70 cm.',
+      },
+      {
+        name: 'Noite na Cidade', category: 'Paisagem', price: 98,
+        stock: 3, imageUrl: '/artworks/paisagem-5.jpg',
+        description: 'Silhuetas urbanas refletidas numa noite azul profunda. Técnica mista sobre tela, 40 × 50 cm.',
+      },
+      {
+        name: 'Lago Esmeralda', category: 'Paisagem', price: 132,
+        stock: 2, imageUrl: '/artworks/paisagem-6.jpg',
+        description: 'Paisagem aquática em tons esmeralda, evocando silêncio e distância. Óleo sobre tela, 60 × 60 cm.',
+      },
+      {
+        name: 'Estrada do Monte', category: 'Paisagem', price: 115,
+        stock: 4, imageUrl: '/artworks/paisagem-7.jpg',
+        description: 'Caminho de terra a atravessar montanhas sob uma luz quente. Acrílico sobre tela, 50 × 60 cm.',
+      },
+      {
+        name: 'Horizonte Azul', category: 'Paisagem', price: 149,
+        stock: 1, imageUrl: '/artworks/paisagem-8.jpg',
+        description: 'Mar e céu fundidos num horizonte amplo e contemplativo. Óleo sobre tela, 70 × 100 cm.',
+      },
     ];
 
     for (const product of products) {

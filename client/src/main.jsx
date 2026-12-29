@@ -130,7 +130,7 @@ function Home() {
       </section>
       <section className="collection-section">
         <div className="section-heading"><div><p className="eyebrow">Escolhas da semana</p><h2>Mais procuradas</h2></div><Link className="view-all" to="/catalogo">Ver todas <span>→</span></Link></div>
-        <div className="art-grid">{products.slice(0, 4).map((product) => <ProductCard key={product.id} product={product} />)}</div>
+        <div className="art-grid">{products.filter((product) => product.category_name === 'Paisagem').slice(0, 8).map((product) => <ProductCard key={product.id} product={product} />)}</div>
       </section>
       <section className="story-section">
         <div className="story-image"><img src="/artworks/patio.svg" alt="Pátio inspirado em Coimbra" /></div>
